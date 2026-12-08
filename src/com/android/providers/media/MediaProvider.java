@@ -5450,9 +5450,13 @@ public class MediaProvider extends ContentProvider {
                     ? new File(currentPath).getParent() : null;
             boolean validPath = resultantFile.getParent().equals(currentDir);
 
+            // Callers without TRASH_BEHAVIOR_CHANGE may write back the _data they read, which is
+            // already in .trash-storage when another app trashed the item. That moves nothing.
+            final boolean keepsTrashedPath = resultantFile.getPath().equals(currentPath);
             if (Flags.enableTrashAndRestoreByFilePathApi()
                     && FileUtils.isPathInTrashDirectory(resultantFile.getPath())
-                    && !isCallingPackageSelf()) {
+                    && !isCallingPackageSelf()
+                    && !keepsTrashedPath) {
                 // Validate that this is a legitimate trash request initiated via the API.
                 boolean isValidTrashRequest = isFileTrashRestoreEnabled()
                         && currentPath != null
