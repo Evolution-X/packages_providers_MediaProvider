@@ -238,13 +238,16 @@ public class PickerDbFacade {
      * Use {@link this#setCloudProviderWithTimeout} instead.
      */
     public void setCloudProvider(String authority) {
+        final boolean isChanged;
         try (CloseableReentrantLock ignored = mPickerSyncLockManager
                 .lock(PickerSyncLockManager.DB_CLOUD_LOCK)) {
-            final String previousCloudProvider = mCloudProvider;
+            isChanged = !Objects.equals(mCloudProvider, authority);
             mCloudProvider = authority;
-            if (!Objects.equals(previousCloudProvider, mCloudProvider)) {
-                onCloudProviderUpdate(mCloudProvider);
-            }
+        }
+        // This acquires CLOUD_PROVIDER_LOCK, which other threads hold while waiting for
+        // DB_CLOUD_LOCK.
+        if (isChanged) {
+            onCloudProviderUpdate(authority);
         }
     }
 
@@ -258,13 +261,16 @@ public class PickerDbFacade {
      * indefinitely during the picker sync process
      */
     public void setCloudProviderWithTimeout(String authority) throws UnableToAcquireLockException {
+        final boolean isChanged;
         try (CloseableReentrantLock ignored =
                      mPickerSyncLockManager.tryLock(PickerSyncLockManager.DB_CLOUD_LOCK)) {
-            final String previousCloudProvider = mCloudProvider;
+            isChanged = !Objects.equals(mCloudProvider, authority);
             mCloudProvider = authority;
-            if (!Objects.equals(previousCloudProvider, mCloudProvider)) {
-                onCloudProviderUpdate(mCloudProvider);
-            }
+        }
+        // This acquires CLOUD_PROVIDER_LOCK, which other threads hold while waiting for
+        // DB_CLOUD_LOCK.
+        if (isChanged) {
+            onCloudProviderUpdate(authority);
         }
     }
 
